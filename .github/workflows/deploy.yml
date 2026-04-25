@@ -1,18 +1,16 @@
-name: Deploy
-
+name: Deploy  # 工作流名称（必须设为“Deploy”，才会显示如图2的左侧入口）
 on:
   push:
     tags:
-      - 'v*'
-  workflow_dispatch:
-
+      - 'v*'  # 保留原有的标签触发（可选）
+  workflow_dispatch:  # 添加手动触发事件（必须！才会出现“Run workflow”按钮）
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Get full git history for checking file changes
+          fetch-depth: 0  # 获取完整git历史（用于检查文件变化）
 
       - name: Get previous tag
         id: previoustag
@@ -32,21 +30,17 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
 
-      - name: InstallDependencies
-        run:  
-          # pnpm install --frozen-lockfile
-          # 设置 npm 配置忽略 peer dependency 冲突
-          echo "strict-peer-dependencies=false" >> .npmrc
-          
-          # 先按 lockfile 安装
-          pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
-          
-          # 强制安装 wrangler v3，覆盖 package.json 中的 v4
-          pnpm add -D wrangler@^3.99.0 --force
-          
+      - name: Install Dependencies
+        run: |  
+          # 设置npm配置忽略peer依赖冲突
+          echo "strict-peer-dependencies=false" >> .npmrc  
+          # 安装依赖（先尝试 frozen-lockfile，失败则用普通安装）
+          pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile  
+          # 强制安装wrangler v3（覆盖package.json中的v4）
+          pnpm add -D wrangler@^3.99.0 --force  
           # 验证版本
-          echo "Wrangler version:"
-          npx wrangler --version
+          echo "Wrangler version:"  
+          npx wrangler --version  
 
       - name: Run deploy script
         env:
@@ -65,8 +59,8 @@ jobs:
           AUTH_SECRET: ${{ secrets.AUTH_SECRET }}
         run: pnpm dlx tsx scripts/deploy/index.ts
 
-      # Clean up
+      # 清理步骤
       - name: Post deployment cleanup
         run: |
-          rm -f .env*.*
+          rm -f .env*.*  
           rm -f wrangler*.json
